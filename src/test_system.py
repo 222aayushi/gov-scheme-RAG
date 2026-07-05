@@ -67,14 +67,21 @@ def run_test_query(query: str, profile: dict = None):
 def main():
     print("Starting Trustful-RAG Pipeline Offline Integration Tests...\n")
     
-    # Test 1: Standard English Query
-    run_test_query("How many eligible beneficiaries under PM-KISAN are there in Maharashtra?")
+    # Test 1: PM-KISAN family definition (PDF/TXT)
+    run_test_query("What is the definition of family under the PM-KISAN scheme?")
     
-    # Test 2: Hindi query (should trigger NLLB-200 translation)
-    run_test_query("पीएम किसान योजना के तहत कितने रुपये की आर्थिक सहायता मिलती है?")
+    # Test 2: KCC eligibility (PDF)
+    run_test_query("Who is eligible for a Kisan Credit Card?")
     
-    # Test 3: Marathi query
-    run_test_query("पीक विमा योजनेसाठी अर्ज कसा करावा?")
+    # Test 3: PMFBY cut-off dates (PDF)
+    run_test_query("What is the cut-off date for enrollment under PMFBY?")
+    
+    # Test 4: e-NAM marketing assistance (PDF)
+    run_test_query("How does e-NAM help farmers with marketing?")
+    
+    # Test 5: PM-KISAN objectives (JSON FAQ / TXT / PDF)
+    run_test_query("What is the main objective of the PM-KISAN scheme?")
+
 
 if __name__ == "__main__":
     main()

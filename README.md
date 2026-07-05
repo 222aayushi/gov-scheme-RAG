@@ -6,29 +6,31 @@ A local, offline Retrieval-Augmented Generation (RAG) system for government welf
 
 ## Architecture to File Mapping
 
-### Ingestion Flow (Fig. 1 System Flow)
-* **CSV/PDF Sources**: Ingests guidelines stored in the `data doc/` and `data/` directories.
-* **Preprocessing (Clean & Format)**: Handled by `src/preprocessing.py` (whitespace compression, encoding normalization, empty page removal).
-* **Text Chunking**: Handled by `src/chunking.py` (using `RecursiveCharacterTextSplitter` to yield ~700 char chunks with overlap, preserving metadata).
-* **Embedding Model & Generate Embeddings**: Handled by `src/embeddings.py` (encodes using the offline model `all-MiniLM-L6-v2`).
-* **Vector Store**: Handled by `src/vector_store.py` (generates and writes the `scheme_index.faiss` FlatIP index).
-* **Ingestion Orchestration**: Handled by `src/main.py`.
+### Fig. 1 — System Flow (Ingestion Pipeline)
 
-### Runtime Query Pipeline (Fig. 2 System Architecture)
-* **User Interface (Text/Voice Input & Output)**: Served by `index.html` (text interface) and Flask routes in `src/app.py`. Voice recording, transcription (faster-whisper), and text-to-speech synthesis (pyttsx3) are handled by `src/voice.py`.
-* **Query Processing & Understanding**: Handled by `src/query_processing.py`:
-  * *Language Detection*: Detects English, Hindi, and Marathi offline using `langdetect`.
-  * *Intent Recognition*: Classifies queries into categories (benefits, eligibility, documents, recommendations, etc.).
-  * *Query Reformulation*: Expands aliases, normalizes scheme names, and maps synonyms.
-  * *Translation (Local Offline model)*: Lazily loads NLLB-200 (`distilled-600M`) via HF transformers pipeline to translate Hindi/Marathi to English, and translate LLM response back.
-* **Retriever (Similarity Search)**: Handled by `src/retrieval.py` (searches FAISS index, retrieves top-k chunks with metadata).
-* **LLM (Answer Generation)**: Handled by `src/llm_generator.py` (queries a local Ollama server running Llama 3.2 3B; includes a local MiniLM-based backup QA search if Ollama is offline).
-* **Crop-to-Scheme Recommender**: Handled by `src/recommender.py` (personalization lookup by crop type).
-* **Post Processing**: Handled by `src/post_processing.py`:
-  * *Source Verification*: Re-embeds response sentences and checks similarity against retrieved context.
-  * *Hallucination Check*: Evaluates the fraction of response sentences supported by retrieved chunks.
-  * *Confidence Scoring*: Computes a weighted score of retrieval distances and hallucination validation.
-  * *Citation Formatting*: Matches cited chunks to original PDF/CSV document page numbers or row IDs.
+| Architecture Box | File / Path | Purpose |
+| :--- | :--- | :--- |
+| **CSV/PDF Sources** | `data doc/` | Knowledge-base folder for PDFs, CSVs, JSON FAQs, and TXT files. |
+| **Preprocessing (Clean & Format)** | [src/preprocessing.py](file:///Users/aayushikale/gov-scheme-RAG/src/preprocessing.py) | White-space collapsing, encoding normalization, and page filtering. |
+| **Knowledge Base (Vector DB)** | [src/csv_loader.py](file:///Users/aayushikale/gov-scheme-RAG/src/csv_loader.py) and [src/document_loader.py](file:///Users/aayushikale/gov-scheme-RAG/src/document_loader.py) | Loads all PDF, CSV, JSON, and TXT documents with source metadata. |
+| **Text Chunking (Chunk 1..N)** | [src/chunking.py](file:///Users/aayushikale/gov-scheme-RAG/src/chunking.py) | Splitting documents via `RecursiveCharacterTextSplitter` (~700 chars). |
+| **Embedding Model** | [src/embeddings.py](file:///Users/aayushikale/gov-scheme-RAG/src/embeddings.py) | Encodes text chunks locally using the SBERT `all-MiniLM-L6-v2` model. |
+| **Vector Store (Indexed Embeddings)** | [src/vector_store.py](file:///Users/aayushikale/gov-scheme-RAG/src/vector_store.py) | Saves and builds the FlatIP index to `scheme_index.faiss`. |
+| **Pipeline Orchestrator** | [src/main.py](file:///Users/aayushikale/gov-scheme-RAG/src/main.py) | Entry point to rebuild index and run ingestion from scratch. |
+
+### Fig. 2 — System Architecture (Runtime Query Pipeline)
+
+| Architecture Box | File / Path | Purpose |
+| :--- | :--- | :--- |
+| **User Interface Input / Output** | `index.html`, [src/app.py](file:///Users/aayushikale/gov-scheme-RAG/src/app.py) | Handles web forms, API responses, and routes `/ask` and `/ask-voice`. |
+| **Language Detection** | [src/query_processing.py](file:///Users/aayushikale/gov-scheme-RAG/src/query_processing.py) | Detects query language (`en`, `hi`, `mr`) offline via `langdetect`. |
+| **Translation Layer** | [src/query_processing.py](file:///Users/aayushikale/gov-scheme-RAG/src/query_processing.py) | Translates query to English and back locally using the NLLB-200 model. |
+| **Query Reformulation & Intent** | [src/query_processing.py](file:///Users/aayushikale/gov-scheme-RAG/src/query_processing.py) | Expands scheme abbreviations, maps synonyms, and classifies intent. |
+| **Retriever (Similarity Search)** | [src/retrieval.py](file:///Users/aayushikale/gov-scheme-RAG/src/retrieval.py) | Runs FAISS similarity search and returns matched chunks + distances. |
+| **LLM (Answer Generation)** | [src/llm_generator.py](file:///Users/aayushikale/gov-scheme-RAG/src/llm_generator.py) | Generates grounded response using local Ollama (Llama 3.2 3B). |
+| **Personalization Engine** | [src/recommender.py](file:///Users/aayushikale/gov-scheme-RAG/src/recommender.py) | Crop-to-scheme personalization rules. |
+| **Post Processing (Verification)** | [src/post_processing.py](file:///Users/aayushikale/gov-scheme-RAG/src/post_processing.py) | Computes sentence verification, hallucination, and citation mapping. |
+| **Voice Processing (STT / TTS)** | [src/voice.py](file:///Users/aayushikale/gov-scheme-RAG/src/voice.py) | Audio transcribing (faster-whisper) and speech synthesis (pyttsx3). |
 
 ---
 
@@ -53,7 +55,7 @@ A local, offline Retrieval-Augmented Generation (RAG) system for government welf
    source .venv/bin/activate
    pip install -r requirements.txt
    ```
-2. Build the FAISS database index from PDF guidelines and CSVs:
+2. Build the FAISS database index from PDF guidelines, CSVs, JSON FAQs, and TXT files:
    ```bash
    python src/main.py
    ```

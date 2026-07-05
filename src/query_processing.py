@@ -98,7 +98,8 @@ def reformulate_query(text: str) -> str:
         r"\bpradhan\s*mantri\s*fasal\s*bima\b": "pmfby",
         r"\bfasal\s*bima\b": "pmfby",
         r"\bkcc\b": "kisan credit card",
-        r"\bcredit\s*card\b": "kisan credit card",
+        r"\b(?<!kisan\s)credit\s*card\b": "kisan credit card",
+
         r"\brkvy\b": "rashtriya krishi vikas yojana",
         r"\benam\b": "e-nam",
         r"\be\s*nam\b": "e-nam"
