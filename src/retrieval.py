@@ -67,9 +67,3 @@ def retrieve(query: str, k: int = 5):
             results.append(chunks[idx])
 
     return results, distances
-
-    for idx in indices[0]:
-        if 0 <= idx < len(chunks):
-            results.append(chunks[idx])   # ✅ ONLY Document
-
-    return results

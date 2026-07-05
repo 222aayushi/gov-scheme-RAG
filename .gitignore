@@ -1,0 +1,10 @@
+.venv/
+.env
+__pycache__/
+**/__pycache__/
+*.pyc
+logs/
+static/audio/
+.DS_Store
+scheme_index.faiss
+chunks.pkl
