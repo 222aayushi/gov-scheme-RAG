@@ -1,77 +1,182 @@
-# Trustful-RAG Framework for Farmers
+# Government Scheme RAG Chatbot
 
-A local, offline Retrieval-Augmented Generation (RAG) system for government welfare schemes with multilingual support, personalized recommendation, citation-backed responses, and hallucination reduction. Designed as a reliable assistant for Indian farmers.
-
----
-
-## Architecture to File Mapping
-
-### Fig. 1 — System Flow (Ingestion Pipeline)
-
-| Architecture Box | File / Path | Purpose |
-| :--- | :--- | :--- |
-| **CSV/PDF Sources** | `data doc/` | Knowledge-base folder for PDFs, CSVs, JSON FAQs, and TXT files. |
-| **Preprocessing (Clean & Format)** | [src/preprocessing.py](file:///Users/aayushikale/gov-scheme-RAG/src/preprocessing.py) | White-space collapsing, encoding normalization, and page filtering. |
-| **Knowledge Base (Vector DB)** | [src/csv_loader.py](file:///Users/aayushikale/gov-scheme-RAG/src/csv_loader.py) and [src/document_loader.py](file:///Users/aayushikale/gov-scheme-RAG/src/document_loader.py) | Loads all PDF, CSV, JSON, and TXT documents with source metadata. |
-| **Text Chunking (Chunk 1..N)** | [src/chunking.py](file:///Users/aayushikale/gov-scheme-RAG/src/chunking.py) | Splitting documents via `RecursiveCharacterTextSplitter` (~700 chars). |
-| **Embedding Model** | [src/embeddings.py](file:///Users/aayushikale/gov-scheme-RAG/src/embeddings.py) | Encodes text chunks locally using the SBERT `all-MiniLM-L6-v2` model. |
-| **Vector Store (Indexed Embeddings)** | [src/vector_store.py](file:///Users/aayushikale/gov-scheme-RAG/src/vector_store.py) | Saves and builds the FlatIP index to `scheme_index.faiss`. |
-| **Pipeline Orchestrator** | [src/main.py](file:///Users/aayushikale/gov-scheme-RAG/src/main.py) | Entry point to rebuild index and run ingestion from scratch. |
-
-### Fig. 2 — System Architecture (Runtime Query Pipeline)
-
-| Architecture Box | File / Path | Purpose |
-| :--- | :--- | :--- |
-| **User Interface Input / Output** | `index.html`, [src/app.py](file:///Users/aayushikale/gov-scheme-RAG/src/app.py) | Handles web forms, API responses, and routes `/ask` and `/ask-voice`. |
-| **Language Detection** | [src/query_processing.py](file:///Users/aayushikale/gov-scheme-RAG/src/query_processing.py) | Detects query language (`en`, `hi`, `mr`) offline via `langdetect`. |
-| **Translation Layer** | [src/query_processing.py](file:///Users/aayushikale/gov-scheme-RAG/src/query_processing.py) | Translates query to English and back locally using the NLLB-200 model. |
-| **Query Reformulation & Intent** | [src/query_processing.py](file:///Users/aayushikale/gov-scheme-RAG/src/query_processing.py) | Expands scheme abbreviations, maps synonyms, and classifies intent. |
-| **Retriever (Similarity Search)** | [src/retrieval.py](file:///Users/aayushikale/gov-scheme-RAG/src/retrieval.py) | Runs FAISS similarity search and returns matched chunks + distances. |
-| **LLM (Answer Generation)** | [src/llm_generator.py](file:///Users/aayushikale/gov-scheme-RAG/src/llm_generator.py) | Generates grounded response using local Ollama (Llama 3.2 3B). |
-| **Personalization Engine** | [src/recommender.py](file:///Users/aayushikale/gov-scheme-RAG/src/recommender.py) | Crop-to-scheme personalization rules. |
-| **Post Processing (Verification)** | [src/post_processing.py](file:///Users/aayushikale/gov-scheme-RAG/src/post_processing.py) | Computes sentence verification, hallucination, and citation mapping. |
-| **Voice Processing (STT / TTS)** | [src/voice.py](file:///Users/aayushikale/gov-scheme-RAG/src/voice.py) | Audio transcribing (faster-whisper) and speech synthesis (pyttsx3). |
+A production-quality AI-powered **Retrieval-Augmented Generation (RAG)** chatbot for Indian government schemes. Built with a **hybrid retrieval pipeline** combining semantic search (FAISS) and keyword search (BM25), cross-encoder reranking, multilingual support, and local LLM generation via Ollama.
 
 ---
 
-## Setup & Running Guide
+## ✨ Features
 
-### 1. Install Local LLM (Ollama)
-1. Install **Ollama**:
-   - **macOS**: `brew install ollama` (or download from [Ollama.com](https://ollama.com))
-   - **Linux**: `curl -fsSL https://ollama.com/install.sh | sh`
-   - **Windows**: Download installer from [Ollama.com](https://ollama.com)
-2. Start the Ollama background service:
-   - **macOS**: `brew services start ollama`
-3. Pull the required Llama 3.2 3B model:
-   ```bash
-   ollama pull llama3.2:3b
-   ```
+| Feature | Status |
+|---------|--------|
+| 🔍 Hybrid Retrieval (FAISS + BM25) | ✅ |
+| 🎯 Cross-Encoder Reranking (MS MARCO MiniLM) | ✅ |
+| 🌐 Multilingual Support (English + Hindi) | ✅ |
+| 🧠 Intent Recognition | ✅ |
+| 📝 Query Reformulation & Abbreviation Expansion | ✅ |
+| 🔗 Fuzzy Scheme Name Matching (RapidFuzz) | ✅ |
+| 🤖 LLM Generation (Ollama Llama 3) | ✅ |
+| ✅ Confidence Scoring | ✅ |
+| ⚠️ Hallucination Detection | ✅ |
+| 📋 Source Verification & Citations | ✅ |
+| 🎨 Premium Dark Glassmorphism UI | ✅ |
+| 📊 30+ Government Schemes Dataset | ✅ |
+| 📄 PDF Document Support | ✅ |
 
-### 2. Environment Setup & Ingesting Documents
-1. Set up the Python virtual environment and install packages:
-   ```bash
-   python3 -m venv .venv
-   source .venv/bin/activate
-   pip install -r requirements.txt
-   ```
-2. Build the FAISS database index from PDF guidelines, CSVs, JSON FAQs, and TXT files:
-   ```bash
-   python src/main.py
-   ```
-   This will output `chunks.pkl` and `scheme_index.faiss` in the root workspace.
+---
 
-### 3. Run Integration Tests
-Verify all offline translation, language detection, QA generation, and voice modules locally:
-```bash
-python src/test_system.py
+## 🏗️ Architecture
+
+```
+User Query → Language Detection → Intent Recognition → Query Reformulation
+     ↓
+Hybrid Retrieval (FAISS Semantic + BM25 Keyword → RRF Fusion)
+     ↓
+Cross-Encoder Reranking (MS MARCO MiniLM)
+     ↓
+Context Builder → LLM Generation (Ollama Llama 3)
+     ↓
+Post-Processing (Confidence Scoring + Hallucination Detection + Source Verification)
+     ↓
+Response with Sources + Confidence Badge
 ```
 
-### 4. Launch the Web Application
-1. Start the Flask application server:
-   ```bash
-   python src/app.py
-   ```
-   The backend will listen on `http://127.0.0.1:5001`.
-2. Open the farmer dashboard UI in your browser:
-   Open `http://127.0.0.1:5001/` to chat or test voice capabilities.
+---
+
+## 🚀 Quick Start
+
+### 1. Install Dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 2. Build Indexes (First Time Only)
+
+```bash
+python scripts/build_index.py
+```
+
+This loads the CSV dataset, creates FAISS embeddings and BM25 index.
+
+### 3. (Optional) Start Ollama for LLM
+
+```bash
+# Install Ollama from https://ollama.com
+ollama pull llama3
+ollama serve
+```
+
+> If Ollama is not running, the chatbot will use a template-based fallback that still provides accurate answers from retrieved documents.
+
+### 4. Start the Flask Server
+
+```bash
+python app.py
+```
+
+Visit **http://localhost:5000** in your browser.
+
+---
+
+## 📁 Project Structure
+
+```
+├── app.py                          # Flask application entry point
+├── config.py                       # Centralized configuration
+├── requirements.txt                # Python dependencies
+│
+├── core/                           # Core RAG pipeline
+│   ├── document_loader.py          # PDF & CSV ingestion + chunking
+│   ├── embeddings.py               # FAISS index (BAAI/bge-small-en-v1.5)
+│   ├── bm25_retriever.py           # BM25 keyword retriever
+│   ├── hybrid_retriever.py         # RRF fusion
+│   ├── reranker.py                 # Cross-encoder reranking
+│   ├── context_builder.py          # Prompt context assembly
+│   └── llm.py                      # Ollama LLM interface
+│
+├── processing/                     # Query processing
+│   ├── language_detector.py        # Hindi/English detection
+│   ├── intent_recognizer.py        # Intent classification
+│   ├── query_reformulator.py       # Query expansion
+│   └── scheme_matcher.py           # Fuzzy scheme matching
+│
+├── postprocessing/                 # Response post-processing
+│   ├── confidence_scorer.py        # Multi-signal confidence
+│   ├── hallucination_detector.py   # Grounding verification
+│   └── source_verifier.py          # Source citations
+│
+├── data/                           # Knowledge base
+│   ├── csv/government_schemes.csv  # 30+ scheme dataset
+│   └── pdfs/                       # PDF documents
+│
+├── templates/index.html            # Chat UI
+├── static/css/style.css            # Premium dark theme
+├── static/js/chat.js               # Chat logic
+│
+├── scripts/build_index.py          # Index builder
+├── indexes/                        # Persisted indexes
+└── tests/test_pipeline.py          # Test suite
+```
+
+---
+
+## 🧪 Running Tests
+
+```bash
+python -m pytest tests/test_pipeline.py -v
+```
+
+---
+
+## 🔧 Configuration
+
+All settings are in `config.py`:
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| `EMBEDDING_MODEL` | `BAAI/bge-small-en-v1.5` | Sentence embedding model |
+| `CROSS_ENCODER_MODEL` | `cross-encoder/ms-marco-MiniLM-L-6-v2` | Reranker model |
+| `OLLAMA_MODEL` | `llama3` | Local LLM model |
+| `CHUNK_SIZE` | `500` | Characters per chunk |
+| `FAISS_TOP_K` | `20` | FAISS retrieval candidates |
+| `BM25_TOP_K` | `20` | BM25 retrieval candidates |
+| `RERANK_TOP_K` | `5` | Final reranked results |
+| `RRF_K` | `60` | RRF fusion constant |
+
+---
+
+## 📊 Tech Stack
+
+- **Backend:** Python, Flask
+- **Embeddings:** BAAI/bge-small-en-v1.5 (Sentence Transformers)
+- **Vector Store:** FAISS (faiss-cpu)
+- **Keyword Search:** BM25 (rank_bm25)
+- **Reranking:** MS MARCO MiniLM (Cross-Encoder)
+- **LLM:** Llama 3 via Ollama
+- **Fuzzy Matching:** RapidFuzz
+- **PDF Processing:** PyMuPDF (fitz)
+- **Data Processing:** Pandas, NumPy
+- **Text Splitting:** LangChain Text Splitters
+- **Language Detection:** langdetect
+
+---
+
+## 📝 Adding Your Own Data
+
+### CSV Files
+Place CSV files in `data/csv/` with these columns:
+- `scheme_name`, `ministry`, `description`, `eligibility`, `benefits`, `category`, `state`, `url`
+
+### PDF Files
+Place PDF files in `data/pdfs/`. The system extracts text page-by-page.
+
+After adding data, rebuild indexes:
+```bash
+python scripts/build_index.py
+```
+
+---
+
+## 📜 License
+
+This project is for educational and research purposes.

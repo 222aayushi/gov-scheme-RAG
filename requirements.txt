@@ -1,17 +1,35 @@
-Flask
-flask-cors
-python-dotenv
-numpy
-faiss-cpu
-sentence-transformers
-transformers
-tokenizers
-torch
-langchain
-langchain-text-splitters
-langchain-community
-ollama
-langdetect
-faster-whisper
-pyttsx3
-pandas
+# Flask Web Framework
+flask>=3.0.0
+
+# Embeddings & Reranking
+sentence-transformers>=3.0.0
+torch>=2.0.0
+
+# Vector Store
+faiss-cpu>=1.7.4
+
+# BM25 Keyword Retrieval
+rank-bm25>=0.2.2
+
+# Fuzzy String Matching
+rapidfuzz>=3.0.0
+
+# Language Detection
+langdetect>=1.0.9
+deep-translator>=1.11.4
+
+# PDF Processing
+PyMuPDF>=1.24.0
+
+# Data Processing
+pandas>=2.0.0
+numpy>=1.24.0
+
+# Text Splitting
+langchain-text-splitters>=0.2.0
+
+# Ollama API Communication
+requests>=2.31.0
+
+# Testing
+pytest>=8.0.0

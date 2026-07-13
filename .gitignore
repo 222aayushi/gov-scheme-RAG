@@ -1,10 +1,45 @@
-.venv/
-.env
+# Virtual Environment
+venv/
+env/
+ENV/
+
+# Python
 __pycache__/
-**/__pycache__/
-*.pyc
-logs/
-static/audio/
+*.py[cod]
+*$py.class
+*.so
+.Python
+pip-log.txt
+pip-delete-this-directory.txt
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
 .DS_Store
-scheme_index.faiss
-chunks.pkl
+
+# Environment variables
+.env
+.env.local
+
+# Indexes (will be built locally)
+indexes/
+
+# Large data files
+*.csv
+data/pdfs/
+
+# Flask
+instance/
+.webassets-cache
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# OS
+Thumbs.db
+.DS_Store
