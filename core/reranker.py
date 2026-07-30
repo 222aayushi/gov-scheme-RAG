@@ -39,10 +39,8 @@ def get_shared_cross_encoder():
             _SHARED_CROSS_ENCODER = CrossEncoder(
                 CROSS_ENCODER_MODEL, device=device, model_kwargs={"local_files_only": True}
             )
-        except Exception as e:
-            logger.warning(f"Fallback loading for cross-encoder '{CROSS_ENCODER_MODEL}': {e}")
-            _SHARED_CROSS_ENCODER = CrossEncoder(CROSS_ENCODER_MODEL, device=device)
     return _SHARED_CROSS_ENCODER
+
 
 
 

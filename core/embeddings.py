@@ -45,10 +45,8 @@ def get_shared_embedding_model():
             _SHARED_EMBEDDING_MODEL = SentenceTransformer(
                 EMBEDDING_MODEL, device=device, model_kwargs={"local_files_only": True}
             )
-        except Exception as e:
-            logger.warning(f"Fallback loading for embedding model '{EMBEDDING_MODEL}': {e}")
-            _SHARED_EMBEDDING_MODEL = SentenceTransformer(EMBEDDING_MODEL, device=device)
     return _SHARED_EMBEDDING_MODEL
+
 
 
 

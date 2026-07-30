@@ -4,10 +4,12 @@ services:
     env: python
     region: oregon
     plan: free
-    buildCommand: "pip install -r requirements.txt && python scripts/download_models.py && python scripts/build_index.py"
+    buildCommand: "export HF_HOME=/opt/render/project/.cache/huggingface && pip install -r requirements.txt && python scripts/download_models.py && python scripts/build_index.py"
     startCommand: "gunicorn app:app"
     healthCheckPath: /health
     envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
       - key: FLASK_ENV
         value: production
       - key: FLASK_DEBUG
@@ -24,4 +26,5 @@ services:
         value: "1"
       - key: TRANSFORMERS_OFFLINE
         value: "1"
+
 
