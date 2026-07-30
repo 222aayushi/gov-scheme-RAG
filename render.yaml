@@ -4,7 +4,7 @@ services:
     env: python
     region: oregon
     plan: free
-    buildCommand: "pip install -r requirements.txt && python scripts/build_index.py"
+    buildCommand: "pip install -r requirements.txt && python scripts/download_models.py && python scripts/build_index.py"
     startCommand: "gunicorn app:app"
     healthCheckPath: /health
     envVars:
@@ -18,8 +18,10 @@ services:
         value: gemini
       - key: GEMINI_API_KEY
         sync: false
-
+      - key: HF_HOME
+        value: /opt/render/project/.cache/huggingface
       - key: HF_HUB_OFFLINE
         value: "1"
       - key: TRANSFORMERS_OFFLINE
         value: "1"
+

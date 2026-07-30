@@ -17,11 +17,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy project files
-COPY . .
+ENV HF_HOME=/root/.cache/huggingface
 
-# Build indexes during container build (if raw data present)
+# Pre-download HuggingFace models and build indexes during container build
+RUN python scripts/download_models.py || true
 RUN python scripts/build_index.py || true
+
 
 # Expose server port
 EXPOSE 5001

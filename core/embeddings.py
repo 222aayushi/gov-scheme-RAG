@@ -36,9 +36,20 @@ def get_shared_embedding_model():
             device = "mps"
         elif torch.cuda.is_available():
             device = "cuda"
-        logger.info(f"Loading embedding model '{EMBEDDING_MODEL}' on device: {device}")
-        _SHARED_EMBEDDING_MODEL = SentenceTransformer(EMBEDDING_MODEL, device=device)
+        logger.info(f"Loading embedding model '{EMBEDDING_MODEL}' on device: {device} (offline/local_files_only)")
+        try:
+            _SHARED_EMBEDDING_MODEL = SentenceTransformer(
+                EMBEDDING_MODEL, device=device, local_files_only=True
+            )
+        except TypeError:
+            _SHARED_EMBEDDING_MODEL = SentenceTransformer(
+                EMBEDDING_MODEL, device=device, model_kwargs={"local_files_only": True}
+            )
+        except Exception as e:
+            logger.warning(f"Fallback loading for embedding model '{EMBEDDING_MODEL}': {e}")
+            _SHARED_EMBEDDING_MODEL = SentenceTransformer(EMBEDDING_MODEL, device=device)
     return _SHARED_EMBEDDING_MODEL
+
 
 
 class EmbeddingManager:

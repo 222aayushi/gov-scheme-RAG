@@ -30,9 +30,20 @@ def get_shared_cross_encoder():
             device = "mps"
         elif torch.cuda.is_available():
             device = "cuda"
-        logger.info(f"Loading cross-encoder '{CROSS_ENCODER_MODEL}' on device: {device}")
-        _SHARED_CROSS_ENCODER = CrossEncoder(CROSS_ENCODER_MODEL, device=device)
+        logger.info(f"Loading cross-encoder '{CROSS_ENCODER_MODEL}' on device: {device} (offline/local_files_only)")
+        try:
+            _SHARED_CROSS_ENCODER = CrossEncoder(
+                CROSS_ENCODER_MODEL, device=device, local_files_only=True
+            )
+        except TypeError:
+            _SHARED_CROSS_ENCODER = CrossEncoder(
+                CROSS_ENCODER_MODEL, device=device, model_kwargs={"local_files_only": True}
+            )
+        except Exception as e:
+            logger.warning(f"Fallback loading for cross-encoder '{CROSS_ENCODER_MODEL}': {e}")
+            _SHARED_CROSS_ENCODER = CrossEncoder(CROSS_ENCODER_MODEL, device=device)
     return _SHARED_CROSS_ENCODER
+
 
 
 class Reranker:

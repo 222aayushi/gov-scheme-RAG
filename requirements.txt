@@ -6,6 +6,8 @@ python-dotenv>=1.0.0
 # Embeddings & Reranking
 sentence-transformers>=3.0.0
 torch>=2.0.0
+accelerate>=0.26.0
+
 
 # Vector Store
 faiss-cpu>=1.7.4
