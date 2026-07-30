@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: gov-scheme-rag
+    env: python
+    region: oregon
+    plan: free
+    buildCommand: "pip install -r requirements.txt && python scripts/build_index.py"
+    startCommand: "gunicorn app:app"
+    healthCheckPath: /health
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: FLASK_DEBUG
+        value: "False"
+      - key: LOG_LEVEL
+        value: INFO
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: GEMINI_API_KEY
+        sync: false
+
+      - key: HF_HUB_OFFLINE
+        value: "1"
+      - key: TRANSFORMERS_OFFLINE
+        value: "1"

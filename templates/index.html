@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="AI-powered Government Scheme Chatbot for Indian government schemes. Get accurate, source-grounded answers about eligibility, benefits, and application processes.">
+    <title>GovScheme AI — Indian Government Scheme Assistant</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <!-- Animated Background -->
+    <div class="bg-animation">
+        <div class="bg-orb bg-orb-1"></div>
+        <div class="bg-orb bg-orb-2"></div>
+        <div class="bg-orb bg-orb-3"></div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <div class="logo-section">
+                    <div class="logo-icon">
+                        <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                            <path d="M14 2L2 8v12l12 6 12-6V8L14 2z" stroke="url(#grad)" stroke-width="2" fill="none"/>
+                            <path d="M14 8l-6 3v6l6 3 6-3v-6l-6-3z" fill="url(#grad)" opacity="0.3"/>
+                            <circle cx="14" cy="14" r="3" fill="url(#grad)"/>
+                            <defs>
+                                <linearGradient id="grad" x1="0" y1="0" x2="28" y2="28">
+                                    <stop offset="0%" stop-color="#a78bfa"/>
+                                    <stop offset="50%" stop-color="#6366f1"/>
+                                    <stop offset="100%" stop-color="#06b6d4"/>
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                    </div>
+                    <div class="logo-text">
+                        <h1>GovScheme AI</h1>
+                        <span class="logo-subtitle">RAG-Powered Government Scheme Assistant</span>
+                    </div>
+                </div>
+                <div class="header-badges">
+                    <div class="lang-selector-container">
+                        <select id="langSelect" class="lang-select" title="Choose input speech/text language">
+                            <option value="auto" selected>🌐 Auto Detect</option>
+                            <option value="en">English</option>
+                            <option value="hi">हिंदी (Hindi)</option>
+                            <option value="mr">मराठी (Marathi)</option>
+                            <option value="gu">ગુજરાતી (Gujarati)</option>
+                            <option value="pa">ਪੰਜਾਬੀ (Punjabi)</option>
+                            <option value="bn">বাংলা (Bengali)</option>
+                            <option value="ta">தமிழ் (Tamil)</option>
+                            <option value="te">తెలుగు (Telugu)</option>
+                            <option value="kn">ಕನ್ನಡ (Kannada)</option>
+                            <option value="ml">മലയാളം (Malayalam)</option>
+                        </select>
+                    </div>
+                    <span class="badge badge-model" id="modelBadge">
+                        <span class="badge-dot"></span>
+                        <span id="modelName">Loading...</span>
+                    </span>
+                    <span class="badge badge-schemes" id="schemeCountBadge">
+                        <span>📚</span>
+                        <span id="schemeCount">–</span> Schemes
+                    </span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Tabs Navigation -->
+        <nav class="app-tabs">
+            <button class="tab-btn active" id="tabChat" data-tab="chat-section">
+                <span>💬</span> GovScheme AI Chat
+            </button>
+            <button class="tab-btn" id="tabRecommend" data-tab="recommend-section">
+                <span>🌾</span> Farmer Profile Recommender
+            </button>
+        </nav>
+
+        <!-- Chat Section -->
+        <div id="chat-section" class="tab-content active">
+            <!-- Chat Container -->
+            <main class="chat-container">
+                <!-- Messages Area -->
+                <div class="messages-area" id="messagesArea">
+                    <!-- Welcome Message -->
+                    <div class="welcome-section" id="welcomeSection">
+                        <div class="welcome-icon">🏛️</div>
+                        <h2 class="welcome-title">Welcome to GovScheme AI</h2>
+                        <p class="welcome-text">
+                            Ask me anything about Indian government schemes — eligibility, benefits, 
+                            application process, and more. I support both <strong>English</strong> and <strong>Hindi</strong> queries.
+                        </p>
+                        <div class="suggestion-chips" id="suggestionChips">
+                            <button class="chip" data-query="What is PM Kisan scheme and who is eligible?">
+                                🌾 PM Kisan Eligibility
+                            </button>
+                            <button class="chip" data-query="Tell me about Ayushman Bharat health insurance benefits">
+                                🏥 Ayushman Bharat Benefits
+                            </button>
+                            <button class="chip" data-query="How to apply for Mudra loan?">
+                                💰 Mudra Loan Process
+                            </button>
+                            <button class="chip" data-query="Compare PM-JAY and Sukanya Samriddhi Yojana">
+                                📊 Compare Schemes
+                            </button>
+                            <button class="chip" data-query="Which schemes are available for women?">
+                                👩 Schemes for Women
+                            </button>
+                            <button class="chip" data-query="आयुष्मान भारत योजना के लाभ क्या हैं?">
+                                🇮🇳 हिंदी में पूछें
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Input Area -->
+                <div class="input-area">
+                    <div class="input-wrapper">
+                        <div class="input-container">
+                            <textarea 
+                                id="queryInput" 
+                                class="chat-input" 
+                                placeholder="Ask about any government scheme... (English or Hindi)" 
+                                rows="1"
+                                maxlength="1000"
+                            ></textarea>
+                            <button class="mic-btn" id="micBtn" title="Start voice typing">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M12 1v11M19 10a7 7 0 0 1-14 0M12 18v5M8 23h8"/>
+                                    <rect x="9" y="5" width="6" height="10" rx="3"/>
+                                </svg>
+                            </button>
+                            <button class="send-btn" id="sendBtn" title="Send message">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22 2L11 13M22 2L15 22L11 13M22 2L2 9L11 13"/>
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="input-hint">
+                            Press <kbd>Enter</kbd> to send · <kbd>Shift+Enter</kbd> for new line
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- Recommendation Section -->
+        <div id="recommend-section" class="tab-content">
+            <div class="recommender-container">
+                <!-- Left Sidebar: Form & Presets -->
+                <aside class="recommender-sidebar">
+                    <div class="form-card">
+                        <h2>Farmer Profile Form</h2>
+                        <form id="recommendForm" autocomplete="off">
+                            <div class="form-group">
+                                <label for="farmerState">State</label>
+                                <select id="farmerState" class="form-control">
+                                    <option value="">Any State / All India</option>
+                                    <option value="Bihar">Bihar</option>
+                                    <option value="Maharashtra">Maharashtra</option>
+                                    <option value="Punjab">Punjab</option>
+                                    <option value="Uttar Pradesh">Uttar Pradesh</option>
+                                    <option value="Madhya Pradesh">Madhya Pradesh</option>
+                                    <option value="Rajasthan">Rajasthan</option>
+                                    <option value="Gujarat">Gujarat</option>
+                                    <option value="Andhra Pradesh">Andhra Pradesh</option>
+                                    <option value="Karnataka">Karnataka</option>
+                                    <option value="Tamil Nadu">Tamil Nadu</option>
+                                    <option value="Haryana">Haryana</option>
+                                    <option value="Arunachal Pradesh">Arunachal Pradesh</option>
+                                    <option value="West Bengal">West Bengal</option>
+                                    <option value="Kerala">Kerala</option>
+                                    <option value="Jammu & Kashmir">Jammu & Kashmir</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="cropType">Crop Type</label>
+                                <input type="text" id="cropType" class="form-control" placeholder="e.g. Paddy, Cotton, Wheat, Coconut (Optional)">
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group half">
+                                    <label for="landSize">Land Size (Hectares)</label>
+                                    <input type="number" id="landSize" class="form-control" step="0.1" min="0" placeholder="e.g. 1.5 (Optional)">
+                                </div>
+                                <div class="form-group half">
+                                    <label for="annualIncome">Annual Income (INR)</label>
+                                    <input type="number" id="annualIncome" class="form-control" min="0" placeholder="e.g. 120000 (Optional)">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group half">
+                                    <label for="farmerGender">Gender</label>
+                                    <select id="farmerGender" class="form-control">
+                                        <option value="">Any Gender</option>
+                                        <option value="Male">Male</option>
+                                        <option value="Female">Female</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+                                <div class="form-group half">
+                                    <label for="farmerAge">Age</label>
+                                    <input type="number" id="farmerAge" class="form-control" min="1" max="120" placeholder="e.g. 45 (Optional)">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group half">
+                                    <label for="farmerGoal">Primary Goal / Support</label>
+                                    <select id="farmerGoal" class="form-control">
+                                        <option value="">Any Goal / Support</option>
+                                        <option value="loan">Need Loan / Credit / Subsidy</option>
+                                        <option value="insurance">Need Crop Insurance</option>
+                                        <option value="irrigation">Need Irrigation / Water</option>
+                                        <option value="solar">Need Solar Pump (KUSUM)</option>
+                                        <option value="dairy">Need Dairy / Cattle Support</option>
+                                        <option value="machinery">Need Farm Machinery / Tractor</option>
+                                        <option value="organic">Need Organic Farming Help</option>
+                                        <option value="storage">Need Storage / Warehouse</option>
+                                    </select>
+                                </div>
+                                <div class="form-group half">
+                                    <label for="farmingSeason">Season</label>
+                                    <select id="farmingSeason" class="form-control">
+                                        <option value="">Any Season</option>
+                                        <option value="Kharif">Kharif</option>
+                                        <option value="Rabi">Rabi</option>
+                                        <option value="Zaid">Zaid</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group half">
+                                    <label for="farmingType">Farming Type</label>
+                                    <select id="farmingType" class="form-control">
+                                        <option value="">Any Farming Type</option>
+                                        <option value="Conventional">Conventional</option>
+                                        <option value="Organic">Organic</option>
+                                    </select>
+                                </div>
+                                <div class="form-group half">
+                                    <label for="preferLanguage">Preferred Language</label>
+                                    <select id="preferLanguage" class="form-control">
+                                        <option value="en">English</option>
+                                        <option value="hi">हिंदी (Hindi)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <button type="submit" class="submit-btn" id="getRecBtn">
+                                ✨ Get Recommendations
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="presets-section">
+                        <h3>Quick Farmer Presets</h3>
+                        <div class="presets-grid">
+                            <div class="preset-card" data-preset="ramesh">
+                                <h4>🌾 Ramesh</h4>
+                                <p>Bihar · Paddy · Conventional · 1.2 Ha · ₹120k</p>
+                            </div>
+                            <div class="preset-card" data-preset="sunita">
+                                <h4>🍊 Sunita</h4>
+                                <p>Maharashtra · Cotton · Organic · 1.8 Ha · ₹180k · Female</p>
+                            </div>
+                            <div class="preset-card" data-preset="gurpreet">
+                                <h4>🚜 Gurpreet</h4>
+                                <p>Punjab · Wheat · Conventional · 3.5 Ha · ₹450k</p>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- Right Content Area: Results -->
+                <section class="recommender-results">
+                    <div class="results-header">
+                        <h2>Personalized Recommendations</h2>
+                        <span id="resultsCount" class="results-count">0 Schemes Found</span>
+                    </div>
+                    <div id="recommendationsGrid" class="recommendations-grid">
+                        <div class="no-results">
+                            <div class="no-results-icon">🌾</div>
+                            <p>Fill in the profile form on the left or select a preset to see personalized scheme recommendations.</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- Pipeline Info Panel (shown on hover) -->
+        <div class="pipeline-info" id="pipelineInfo">
+            <h3>RAG Pipeline Architecture</h3>
+            <div class="pipeline-steps">
+                <div class="pipeline-step">
+                    <span class="step-icon">🔍</span>
+                    <span class="step-text">Query Processing</span>
+                </div>
+                <div class="pipeline-arrow">→</div>
+                <div class="pipeline-step">
+                    <span class="step-icon">📡</span>
+                    <span class="step-text">Hybrid Retrieval</span>
+                </div>
+                <div class="pipeline-arrow">→</div>
+                <div class="pipeline-step">
+                    <span class="step-icon">🎯</span>
+                    <span class="step-text">Cross-Encoder Rerank</span>
+                </div>
+                <div class="pipeline-arrow">→</div>
+                <div class="pipeline-step">
+                    <span class="step-icon">🤖</span>
+                    <span class="step-text">LLM Generation</span>
+                </div>
+                <div class="pipeline-arrow">→</div>
+                <div class="pipeline-step">
+                    <span class="step-icon">✅</span>
+                    <span class="step-text">Post-Processing</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/chat.js"></script>
+</body>
+</html>

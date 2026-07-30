@@ -1,0 +1,38 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment Variables & Secrets
+.env
+.env.local
+.env.*.local
+
+# Generated Indexes & Cache
+indexes/*.pkl
+indexes/*.index
+cache/
+
+# Virtual environments
+.venv/
+env/
+venv/
+ENV/
+
+# Logs
+*.log
+full_test_run.log
+
+# Operating System files
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+
+# Testing / IDEs
+.pytest_cache/
+.vscode/
+.idea/
+*.swp
+*.tmp
+
