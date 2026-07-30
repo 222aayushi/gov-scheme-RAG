@@ -84,6 +84,22 @@ class QueryUnderstandingAssistant:
             if not has_scheme:
                 result["entities"].append({"type": "scheme_name", "value": query.strip()})
                 
+        # Override broad intents with specific rule-based matches if applicable
+        if result.get("intent") in ["information", "general"]:
+            query_lower = query.lower()
+            if any(w in query_lower for w in ["category", "sector", "domain", "class", "vibhag", "shreni"]) and not any(w in query_lower for w in ["which scheme"]):
+                result["intent"] = "category"
+            elif any(w in query_lower for w in ["state", "coverage", "region", "states"]):
+                result["intent"] = "state_coverage"
+            elif any(w in query_lower for w in ["document", "documents", "paper", "papers", "proof", "aadhaar", "pan card", "identity proof", "certificate", "certificates", "dastavez"]):
+                result["intent"] = "documents"
+            elif any(w in query_lower for w in ["eligible", "eligibility", "qualify", "qualifies", "patra", "patrata", "who can", "age limit", "criteria"]):
+                result["intent"] = "eligibility"
+            elif any(w in query_lower for w in ["apply", "application", "register", "registration", "signup", "sign up", "procedure", "process", "enroll", "enrollment", "aavedan"]):
+                result["intent"] = "application"
+            elif any(w in query_lower for w in ["website", "portal", "link", "url", "online link", "apply link", "official website", "online portal", "official link"]):
+                result["intent"] = "official_website"
+                
         return result
 
     def _understand_with_ollama(self, query: str) -> dict:

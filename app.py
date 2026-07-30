@@ -10,6 +10,7 @@ import os
 import sys
 import io
 import time
+import tempfile
 import traceback
 import re
 
@@ -1427,6 +1428,90 @@ def get_recommendations():
     except Exception as e:
         traceback.print_exc()
         return jsonify({"error": f"Failed to get recommendations: {str(e)}", "recommendations": []}), 500
+
+
+@app.route("/api/transcribe", methods=["POST"])
+def transcribe_audio():
+    """Transcribe recorded audio file when browser SpeechRecognition encounters network/privacy blocks (e.g. Brave browser)."""
+    try:
+        if "audio" not in request.files:
+            return jsonify({"error": "No audio file provided"}), 400
+            
+        audio_file = request.files["audio"]
+        lang = request.form.get("language", "en")
+        raw_bytes = audio_file.read()
+        
+        if not raw_bytes:
+            return jsonify({"error": "Empty audio data received"}), 400
+
+        # Decode & resample audio to 16kHz mono WAV in memory using PyAV
+        import av
+        import io
+        import wave
+        
+        wav_io = io.BytesIO()
+        try:
+            container = av.open(io.BytesIO(raw_bytes))
+            audio_stream = next((s for s in container.streams if s.type == 'audio'), None)
+            if not audio_stream:
+                return jsonify({"error": "No valid audio track found in file"}), 400
+                
+            resampler = av.AudioResampler(format='s16', layout='mono', rate=16000)
+            
+            wav_writer = wave.open(wav_io, 'wb')
+            wav_writer.setnchannels(1)
+            wav_writer.setsampwidth(2)
+            wav_writer.setframerate(16000)
+            
+            for frame in container.decode(audio_stream):
+                resampled = resampler.resample(frame)
+                for r_frame in resampled:
+                    wav_writer.writeframes(r_frame.to_ndarray().tobytes())
+            
+            for r_frame in resampler.resample(None):
+                wav_writer.writeframes(r_frame.to_ndarray().tobytes())
+                
+            wav_writer.close()
+            wav_io.seek(0)
+        except Exception as conv_err:
+            print(f"[API Transcribe] PyAV conversion error: {conv_err}. Fallback to direct bytes.", flush=True)
+            wav_io = io.BytesIO(raw_bytes)
+
+        import speech_recognition as sr
+        r = sr.Recognizer()
+        
+        lang_locales = {
+            "en": "en-IN",
+            "hi": "hi-IN",
+            "mr": "mr-IN",
+            "gu": "gu-IN",
+            "pa": "pa-IN",
+            "bn": "bn-IN",
+            "ta": "ta-IN",
+            "te": "te-IN",
+            "kn": "kn-IN",
+            "ml": "ml-IN",
+            "auto": "en-IN"
+        }
+        target_lang = lang_locales.get(lang, "en-IN")
+        
+        with sr.AudioFile(wav_io) as source:
+            audio_data = r.record(source)
+            
+        transcript = r.recognize_google(audio_data, language=target_lang)
+        print(f"[API Transcribe] Recognized text ({target_lang}): {transcript}", flush=True)
+        
+        return jsonify({
+            "status": "success",
+            "transcript": transcript,
+            "language": target_lang
+        })
+    except sr.UnknownValueError:
+        print("[API Transcribe] Speech could not be understood by recognition engine.", flush=True)
+        return jsonify({"error": "Could not understand audio. Please speak clearly into the mic."}), 400
+    except Exception as e:
+        print(f"[API Transcribe] Error during audio transcription: {e}", flush=True)
+        return jsonify({"error": f"Speech transcription error: {str(e)}"}), 500
 
 
 @app.route("/api/feedback", methods=["POST"])

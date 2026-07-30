@@ -486,71 +486,284 @@ function scrollToBottom() {
     });
 }
 
+// ── Toast Notification Helper ──────────────────────────────────────────
+function showToast(message, type = "info", duration = 4000) {
+    let container = document.getElementById("toastContainer");
+    if (!container) {
+        container = document.createElement("div");
+        container.id = "toastContainer";
+        container.className = "toast-container";
+        document.body.appendChild(container);
+    }
+    
+    const toast = document.createElement("div");
+    toast.className = `toast toast-${type}`;
+    
+    const icons = {
+        error: "⚠️",
+        warning: "🎙️",
+        info: "ℹ️",
+        success: "✓"
+    };
+    
+    toast.innerHTML = `<span>${icons[type] || "ℹ️"}</span> <span>${message}</span>`;
+    container.appendChild(toast);
+    
+    requestAnimationFrame(() => {
+        toast.classList.add("show");
+    });
+    
+    setTimeout(() => {
+        toast.classList.remove("show");
+        setTimeout(() => {
+            if (toast.parentNode) {
+                toast.parentNode.removeChild(toast);
+            }
+        }, 300);
+    }, duration);
+}
+
 // ── Voice Input & Output Setup ───────────────────────────────────────
 let recognition = null;
 let activeSpeakerBtn = null;
+let isListening = false;
+let isFallbackRecorderMode = false;
+let mediaStream = null;
+let mediaRecorder = null;
+let recordedAudioChunks = [];
+
+async function startFallbackMediaRecorder(selectedLang) {
+    const micBtn = document.getElementById("micBtn");
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast("Microphone access is not supported by your browser.", "error");
+        return;
+    }
+    
+    try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        
+        let mimeType = "";
+        if (typeof MediaRecorder !== "undefined") {
+            if (MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) {
+                mimeType = "audio/webm;codecs=opus";
+            } else if (MediaRecorder.isTypeSupported("audio/webm")) {
+                mimeType = "audio/webm";
+            } else if (MediaRecorder.isTypeSupported("audio/mp4")) {
+                mimeType = "audio/mp4";
+            } else if (MediaRecorder.isTypeSupported("audio/ogg")) {
+                mimeType = "audio/ogg";
+            }
+        }
+        
+        const options = mimeType ? { mimeType } : {};
+        mediaRecorder = new MediaRecorder(mediaStream, options);
+        recordedAudioChunks = [];
+        
+        mediaRecorder.ondataavailable = (event) => {
+            if (event.data && event.data.size > 0) {
+                recordedAudioChunks.push(event.data);
+            }
+        };
+        
+        mediaRecorder.onstop = async () => {
+            await processAndUploadAudio(selectedLang, mimeType || "audio/webm");
+        };
+        
+        mediaRecorder.start(250);
+        
+        isListening = true;
+        isFallbackRecorderMode = true;
+        micBtn.classList.add("listening");
+        micBtn.title = "Recording... Click mic when done to send";
+        queryInput.placeholder = "Listening (Brave Voice Mode)... Speak now";
+        showToast("Recording audio... Click mic when done speaking", "info", 3000);
+        
+    } catch (err) {
+        console.error("[Voice Fallback] Microphone access error:", err);
+        showToast("Microphone access blocked or unavailable: " + err.message, "error");
+    }
+}
+
+function stopFallbackMediaRecorder() {
+    if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        try {
+            mediaRecorder.stop();
+        } catch (e) {
+            console.warn("[Voice Fallback] MediaRecorder stop error:", e);
+        }
+    }
+    if (mediaStream) {
+        mediaStream.getTracks().forEach(track => track.stop());
+        mediaStream = null;
+    }
+}
+
+async function processAndUploadAudio(selectedLang, mimeType) {
+    const micBtn = document.getElementById("micBtn");
+    isListening = false;
+    isFallbackRecorderMode = false;
+    micBtn.classList.remove("listening");
+    micBtn.title = "Start voice typing";
+    queryInput.placeholder = "Transcribing voice on server...";
+    
+    showToast("Transcribing speech...", "info", 3000);
+    
+    const audioBlob = new Blob(recordedAudioChunks, { type: mimeType });
+    if (audioBlob.size < 500) {
+        showToast("No speech audio captured. Please try speaking again.", "warning");
+        queryInput.placeholder = "Ask about any government scheme... (English or Hindi)";
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append("audio", audioBlob, "recording.webm");
+    formData.append("language", selectedLang);
+    
+    try {
+        const response = await fetch("/api/transcribe", {
+            method: "POST",
+            body: formData
+        });
+        const data = await response.json();
+        
+        if (data.status === "success" && data.transcript) {
+            queryInput.value = data.transcript;
+            autoResize();
+            showToast("Voice transcribed successfully!", "success", 2000);
+            setTimeout(() => {
+                handleSend();
+            }, 600);
+        } else {
+            showToast(data.error || "Could not understand audio. Please speak clearly.", "warning");
+            queryInput.placeholder = "Ask about any government scheme... (English or Hindi)";
+        }
+    } catch (err) {
+        console.error("[Voice API] Transcription error:", err);
+        showToast("Voice transcription server error.", "error");
+        queryInput.placeholder = "Ask about any government scheme... (English or Hindi)";
+    }
+}
 
 function setupVoiceInput() {
     const micBtn = document.getElementById("micBtn");
     if (!micBtn) return;
     
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-        micBtn.style.display = "none";
-        console.log("[Voice] Speech recognition not supported in this browser.");
-        return;
-    }
-    
-    recognition = new SpeechRecognition();
-    recognition.continuous = false;
-    recognition.interimResults = false;
     
     micBtn.addEventListener("click", () => {
-        if (micBtn.classList.contains("listening")) {
-            recognition.stop();
-        } else {
-            const selectedLang = document.getElementById("langSelect") ? document.getElementById("langSelect").value : "auto";
+        const selectedLang = document.getElementById("langSelect") ? document.getElementById("langSelect").value : "auto";
+
+        // Handle active fallback recorder toggle
+        if (isFallbackRecorderMode) {
+            stopFallbackMediaRecorder();
+            return;
+        }
+
+        if (isListening && recognition) {
+            try {
+                recognition.stop();
+            } catch (e) {
+                console.warn("[Voice] Stop error:", e);
+            }
+            return;
+        }
+
+        if (!SpeechRecognition) {
+            // Native API missing, use fallback recorder directly
+            startFallbackMediaRecorder(selectedLang);
+            return;
+        }
+        
+        try {
+            if (!recognition) {
+                recognition = new SpeechRecognition();
+                recognition.continuous = false;
+                recognition.interimResults = true;
+                
+                recognition.onstart = () => {
+                    isListening = true;
+                    micBtn.classList.add("listening");
+                    micBtn.title = "Listening... Click to stop";
+                    queryInput.placeholder = "Listening... Speak your query clearly";
+                    showToast("Listening... Speak now", "info", 2000);
+                };
+                
+                recognition.onresult = (event) => {
+                    let finalTranscript = "";
+                    let interimTranscript = "";
+                    for (let i = event.resultIndex; i < event.results.length; ++i) {
+                        if (event.results[i].isFinal) {
+                            finalTranscript += event.results[i][0].transcript;
+                        } else {
+                            interimTranscript += event.results[i][0].transcript;
+                        }
+                    }
+                    
+                    const fullSpeech = (finalTranscript + " " + interimTranscript).trim();
+                    if (fullSpeech) {
+                        queryInput.value = fullSpeech;
+                        autoResize();
+                    }
+                };
+                
+                recognition.onend = () => {
+                    if (isFallbackRecorderMode) return;
+                    isListening = false;
+                    micBtn.classList.remove("listening");
+                    micBtn.title = "Start voice typing";
+                    queryInput.placeholder = "Ask about any government scheme... (English or Hindi)";
+                    
+                    const spokenText = queryInput.value.trim();
+                    if (spokenText) {
+                        showToast("Speech captured!", "success", 1500);
+                        setTimeout(() => {
+                            handleSend();
+                        }, 600);
+                    }
+                };
+                
+                recognition.onerror = (event) => {
+                    isListening = false;
+                    micBtn.classList.remove("listening");
+                    micBtn.title = "Start voice typing";
+                    queryInput.placeholder = "Ask about any government scheme... (English or Hindi)";
+                    
+                    console.error("[Voice] Speech recognition error:", event.error);
+                    
+                    if (event.error === "network" || event.error === "service-not-allowed") {
+                        showToast("Browser speech service blocked (Brave/Chromium network). Switching to server voice mode...", "warning", 3500);
+                        setTimeout(() => {
+                            startFallbackMediaRecorder(selectedLang);
+                        }, 400);
+                        return;
+                    }
+                    
+                    const errorMessages = {
+                        "not-allowed": "Microphone permission denied. Please allow microphone access in your browser settings.",
+                        "permission-denied": "Microphone access blocked by browser.",
+                        "no-speech": "No speech detected. Please try again.",
+                        "audio-capture": "No microphone found or mic is being used by another application."
+                    };
+                    
+                    const msg = errorMessages[event.error] || `Voice input error: ${event.error}`;
+                    if (event.error !== "aborted") {
+                        showToast(msg, event.error === "no-speech" ? "warning" : "error", 4000);
+                    }
+                };
+            }
+            
             const locales = {
-                auto: "en-IN",
-                en: "en-IN",
-                hi: "hi-IN",
-                mr: "mr-IN",
-                gu: "gu-IN",
-                pa: "pa-IN",
-                bn: "bn-IN",
-                ta: "ta-IN",
-                te: "te-IN",
-                kn: "kn-IN",
-                ml: "ml-IN"
+                auto: "en-IN", en: "en-IN", hi: "hi-IN", mr: "mr-IN", gu: "gu-IN",
+                pa: "pa-IN", bn: "bn-IN", ta: "ta-IN", te: "te-IN", kn: "kn-IN", ml: "ml-IN"
             };
             recognition.lang = locales[selectedLang] || "en-IN";
             recognition.start();
+            
+        } catch (err) {
+            console.warn("[Voice] Native recognition start error, switching to fallback:", err);
+            startFallbackMediaRecorder(selectedLang);
         }
     });
-    
-    recognition.onstart = () => {
-        micBtn.classList.add("listening");
-        micBtn.title = "Listening... Click to stop";
-        queryInput.placeholder = "Listening... speak now";
-    };
-    
-    recognition.onend = () => {
-        micBtn.classList.remove("listening");
-        micBtn.title = "Start voice typing";
-        queryInput.placeholder = "Ask about any government scheme... (English or Hindi)";
-    };
-    
-    recognition.onresult = (event) => {
-        const transcript = event.results[0][0].transcript;
-        queryInput.value = transcript;
-        autoResize();
-        handleSend();
-    };
-    
-    recognition.onerror = (event) => {
-        console.error("[Voice] Speech recognition error:", event.error);
-        micBtn.classList.remove("listening");
-    };
 }
 
 function speakText(text, langCode, buttonEl) {
