@@ -27,6 +27,9 @@ from config import EMBEDDING_MODEL, CROSS_ENCODER_MODEL
 
 def download_huggingface_models():
     """Download and cache HuggingFace embedding and reranker models."""
+    os.environ["HF_HUB_OFFLINE"] = "0"
+    os.environ["TRANSFORMERS_OFFLINE"] = "0"
+
     logger.info("=" * 60)
     logger.info("  HuggingFace Model Pre-Download Step")
     logger.info("=" * 60)
@@ -34,9 +37,12 @@ def download_huggingface_models():
     # 1. Download Embedding Model
     logger.info(f"[1/2] Pre-downloading embedding model: '{EMBEDDING_MODEL}'...")
     try:
-        AutoTokenizer.from_pretrained(EMBEDDING_MODEL)
-        AutoModel.from_pretrained(EMBEDDING_MODEL)
-        SentenceTransformer(EMBEDDING_MODEL)
+        AutoTokenizer.from_pretrained(EMBEDDING_MODEL, local_files_only=False)
+        AutoModel.from_pretrained(EMBEDDING_MODEL, local_files_only=False)
+        try:
+            SentenceTransformer(EMBEDDING_MODEL, local_files_only=False)
+        except TypeError:
+            SentenceTransformer(EMBEDDING_MODEL)
         logger.info(f"  ✓ Embedding model '{EMBEDDING_MODEL}' successfully cached.")
     except Exception as e:
         logger.error(f"Failed to download embedding model '{EMBEDDING_MODEL}': {e}")
@@ -45,13 +51,17 @@ def download_huggingface_models():
     # 2. Download Reranker Model
     logger.info(f"[2/2] Pre-downloading reranker model: '{CROSS_ENCODER_MODEL}'...")
     try:
-        AutoTokenizer.from_pretrained(CROSS_ENCODER_MODEL)
-        AutoModelForSequenceClassification.from_pretrained(CROSS_ENCODER_MODEL)
-        CrossEncoder(CROSS_ENCODER_MODEL)
+        AutoTokenizer.from_pretrained(CROSS_ENCODER_MODEL, local_files_only=False)
+        AutoModelForSequenceClassification.from_pretrained(CROSS_ENCODER_MODEL, local_files_only=False)
+        try:
+            CrossEncoder(CROSS_ENCODER_MODEL, local_files_only=False)
+        except TypeError:
+            CrossEncoder(CROSS_ENCODER_MODEL)
         logger.info(f"  ✓ Reranker model '{CROSS_ENCODER_MODEL}' successfully cached.")
     except Exception as e:
         logger.error(f"Failed to download reranker model '{CROSS_ENCODER_MODEL}': {e}")
         sys.exit(1)
+
 
     logger.info("=" * 60)
     logger.info("  [OK] All HuggingFace models pre-downloaded and cached!")

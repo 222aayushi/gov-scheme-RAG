@@ -36,16 +36,21 @@ def get_shared_embedding_model():
             device = "mps"
         elif torch.cuda.is_available():
             device = "cuda"
-        logger.info(f"Loading embedding model '{EMBEDDING_MODEL}' on device: {device} (offline/local_files_only)")
-        try:
-            _SHARED_EMBEDDING_MODEL = SentenceTransformer(
-                EMBEDDING_MODEL, device=device, local_files_only=True
-            )
-        except TypeError:
-            _SHARED_EMBEDDING_MODEL = SentenceTransformer(
-                EMBEDDING_MODEL, device=device, model_kwargs={"local_files_only": True}
-            )
+        is_offline = os.getenv("HF_HUB_OFFLINE", "0") == "1" or os.getenv("TRANSFORMERS_OFFLINE", "0") == "1"
+        logger.info(f"Loading embedding model '{EMBEDDING_MODEL}' on device: {device} (offline={is_offline})")
+        if is_offline:
+            try:
+                _SHARED_EMBEDDING_MODEL = SentenceTransformer(
+                    EMBEDDING_MODEL, device=device, local_files_only=True
+                )
+            except TypeError:
+                _SHARED_EMBEDDING_MODEL = SentenceTransformer(
+                    EMBEDDING_MODEL, device=device, model_kwargs={"local_files_only": True}
+                )
+        else:
+            _SHARED_EMBEDDING_MODEL = SentenceTransformer(EMBEDDING_MODEL, device=device)
     return _SHARED_EMBEDDING_MODEL
+
 
 
 
