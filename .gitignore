@@ -8,11 +8,10 @@ __pycache__/
 .env.local
 .env.*.local
 
-# Generated Indexes & Cache
-indexes/*.pkl
-indexes/*.index
+# Generated Models & Cache
 models/
 cache/
+
 
 
 # Virtual environments

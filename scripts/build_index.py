@@ -24,16 +24,33 @@ from core.document_loader import DocumentLoader
 from core.embeddings import EmbeddingManager
 from core.bm25_retriever import BM25Retriever
 from processing.scheme_matcher import SchemeMatcher
-from config import INDEX_DIR, EMBEDDING_MODEL_DIR, CROSS_ENCODER_MODEL_DIR
+from config import (
+    INDEX_DIR, EMBEDDING_MODEL_DIR, CROSS_ENCODER_MODEL_DIR,
+    FAISS_INDEX_PATH, BM25_INDEX_PATH, CHUNKS_METADATA_PATH, SCHEME_REGISTRY_PATH
+)
+from pathlib import Path
 
 
-def build_indexes():
+def build_indexes(force=False):
     """Build all indexes from the knowledge base."""
     start_time = time.time()
 
     print("=" * 60)
     print("  Government Scheme RAG - Index Builder")
     print("=" * 60)
+
+    # Check if pre-built indexes already exist to save build time on Render
+    indexes_exist = (
+        Path(FAISS_INDEX_PATH).exists() and
+        Path(BM25_INDEX_PATH).exists() and
+        Path(CHUNKS_METADATA_PATH).exists() and
+        Path(SCHEME_REGISTRY_PATH).exists()
+    )
+
+    if indexes_exist and not force and "--force" not in sys.argv:
+        print("\n[OK] Pre-built indexes found in 'indexes/'. Skipping re-indexing.")
+        print("     (To force rebuild indexes, run: python scripts/build_index.py --force)\n")
+        return
 
     # Ensure model folders exist before index construction
     if not EMBEDDING_MODEL_DIR.exists() or not CROSS_ENCODER_MODEL_DIR.exists():
@@ -43,6 +60,7 @@ def build_indexes():
 
     # Ensure index directory exists
     os.makedirs(INDEX_DIR, exist_ok=True)
+
 
     # -- Step 1: Load documents
     print("\n[Step 1] Loading documents...")
