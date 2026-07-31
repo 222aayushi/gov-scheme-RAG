@@ -520,23 +520,33 @@ pipeline = {}
 
 
 def initialize_pipeline():
-    """Initialize all RAG pipeline components."""
-    logger.info("Initializing RAG Pipeline...")
+    """Initialize all RAG pipeline components with memory optimizations for production."""
+    logger.info("Initializing RAG Pipeline with memory optimizations...")
+    import gc
+    import torch
+
+    try:
+        torch.set_num_threads(1)
+    except Exception:
+        pass
 
     start = time.time()
 
     # Core retrieval components
     logger.info("[1/9] Loading embedding model & FAISS index...")
     pipeline["embeddings"] = EmbeddingManager(load_existing=True)
+    gc.collect()
 
     logger.info("[2/9] Loading BM25 index...")
     pipeline["bm25"] = BM25Retriever(load_existing=True)
+    gc.collect()
 
     logger.info("[3/9] Setting up hybrid retriever...")
     pipeline["hybrid"] = HybridRetriever(pipeline["embeddings"], pipeline["bm25"])
 
     logger.info("[4/9] Loading cross-encoder reranker...")
     pipeline["reranker"] = Reranker()
+    gc.collect()
 
     logger.info("[5/9] Initializing context builder...")
     pipeline["context_builder"] = ContextBuilder()
@@ -567,12 +577,13 @@ def initialize_pipeline():
     logger.info("Initializing Conversation Context Manager...")
     pipeline["context_manager"] = ConversationContextManager()
 
+    gc.collect()
     elapsed = time.time() - start
     logger.info(f"Pipeline initialized successfully in {elapsed:.1f}s")
 
 
 def ensure_pipeline_initialized():
-    """Ensure RAG pipeline is loaded (for WSGI/Gunicorn and development runs)."""
+    """Ensure RAG pipeline is loaded on demand."""
     global pipeline
     if not pipeline:
         if not Path(FAISS_INDEX_PATH).exists() or not Path(BM25_INDEX_PATH).exists():
@@ -583,11 +594,12 @@ def ensure_pipeline_initialized():
     return pipeline
 
 
-# Initialize pipeline on module load so Gunicorn has pipeline ready
-try:
-    ensure_pipeline_initialized()
-except Exception as err:
-    logger.error(f"Failed to initialize pipeline on startup: {err}")
+@app.before_request
+def lazy_init_pipeline():
+    """Lazy initialize RAG pipeline on first real user request (bypasses /health for instant startup)."""
+    if request.path != "/health" and request.path != "/api/health":
+        ensure_pipeline_initialized()
+
 
 
 # ─────────────────────────────────────────────────────────────────────────────
