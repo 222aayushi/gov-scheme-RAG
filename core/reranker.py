@@ -11,7 +11,7 @@ import logging
 from sentence_transformers import CrossEncoder
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from config import CROSS_ENCODER_MODEL, RERANK_TOP_K
+from config import CROSS_ENCODER_MODEL, CROSS_ENCODER_MODEL_PATH, RERANK_TOP_K
 from core.attribute_scorer import calculate_attribute_match_score
 
 logger = logging.getLogger(__name__)
@@ -30,20 +30,10 @@ def get_shared_cross_encoder():
             device = "mps"
         elif torch.cuda.is_available():
             device = "cuda"
-        is_offline = os.getenv("HF_HUB_OFFLINE", "0") == "1" or os.getenv("TRANSFORMERS_OFFLINE", "0") == "1"
-        logger.info(f"Loading cross-encoder '{CROSS_ENCODER_MODEL}' on device: {device} (offline={is_offline})")
-        if is_offline:
-            try:
-                _SHARED_CROSS_ENCODER = CrossEncoder(
-                    CROSS_ENCODER_MODEL, device=device, local_files_only=True
-                )
-            except TypeError:
-                _SHARED_CROSS_ENCODER = CrossEncoder(
-                    CROSS_ENCODER_MODEL, device=device, model_kwargs={"local_files_only": True}
-                )
-        else:
-            _SHARED_CROSS_ENCODER = CrossEncoder(CROSS_ENCODER_MODEL, device=device)
+        logger.info(f"Loading cross-encoder from '{CROSS_ENCODER_MODEL_PATH}' on device: {device}")
+        _SHARED_CROSS_ENCODER = CrossEncoder(CROSS_ENCODER_MODEL_PATH, device=device)
     return _SHARED_CROSS_ENCODER
+
 
 
 

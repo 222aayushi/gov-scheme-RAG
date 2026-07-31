@@ -16,7 +16,7 @@ from sentence_transformers import SentenceTransformer
 import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from config import (
-    EMBEDDING_MODEL, FAISS_INDEX_PATH,
+    EMBEDDING_MODEL, EMBEDDING_MODEL_PATH, FAISS_INDEX_PATH,
     CHUNKS_METADATA_PATH, INDEX_DIR, FAISS_TOP_K
 )
 
@@ -36,20 +36,10 @@ def get_shared_embedding_model():
             device = "mps"
         elif torch.cuda.is_available():
             device = "cuda"
-        is_offline = os.getenv("HF_HUB_OFFLINE", "0") == "1" or os.getenv("TRANSFORMERS_OFFLINE", "0") == "1"
-        logger.info(f"Loading embedding model '{EMBEDDING_MODEL}' on device: {device} (offline={is_offline})")
-        if is_offline:
-            try:
-                _SHARED_EMBEDDING_MODEL = SentenceTransformer(
-                    EMBEDDING_MODEL, device=device, local_files_only=True
-                )
-            except TypeError:
-                _SHARED_EMBEDDING_MODEL = SentenceTransformer(
-                    EMBEDDING_MODEL, device=device, model_kwargs={"local_files_only": True}
-                )
-        else:
-            _SHARED_EMBEDDING_MODEL = SentenceTransformer(EMBEDDING_MODEL, device=device)
+        logger.info(f"Loading embedding model from '{EMBEDDING_MODEL_PATH}' on device: {device}")
+        _SHARED_EMBEDDING_MODEL = SentenceTransformer(EMBEDDING_MODEL_PATH, device=device)
     return _SHARED_EMBEDDING_MODEL
+
 
 
 

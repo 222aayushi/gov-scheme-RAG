@@ -22,45 +22,47 @@ from transformers import AutoTokenizer, AutoModel, AutoModelForSequenceClassific
 from sentence_transformers import SentenceTransformer, CrossEncoder
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from config import EMBEDDING_MODEL, CROSS_ENCODER_MODEL
+from config import (
+    EMBEDDING_MODEL, CROSS_ENCODER_MODEL,
+    EMBEDDING_MODEL_DIR, CROSS_ENCODER_MODEL_DIR, MODELS_DIR
+)
 
 
 def download_huggingface_models():
-    """Download and cache HuggingFace embedding and reranker models."""
+    """Download and save HuggingFace embedding and reranker models locally."""
     os.environ["HF_HUB_OFFLINE"] = "0"
     os.environ["TRANSFORMERS_OFFLINE"] = "0"
 
     logger.info("=" * 60)
-    logger.info("  HuggingFace Model Pre-Download Step")
+    logger.info("  HuggingFace Model Pre-Download & Local Save Step")
     logger.info("=" * 60)
 
-    # 1. Download Embedding Model
+    MODELS_DIR.mkdir(parents=True, exist_ok=True)
+
+    # 1. Download & Save Embedding Model
     logger.info(f"[1/2] Pre-downloading embedding model: '{EMBEDDING_MODEL}'...")
     try:
-        AutoTokenizer.from_pretrained(EMBEDDING_MODEL, local_files_only=False)
-        AutoModel.from_pretrained(EMBEDDING_MODEL, local_files_only=False)
-        try:
-            SentenceTransformer(EMBEDDING_MODEL, local_files_only=False)
-        except TypeError:
-            SentenceTransformer(EMBEDDING_MODEL)
-        logger.info(f"  ✓ Embedding model '{EMBEDDING_MODEL}' successfully cached.")
+        AutoTokenizer.from_pretrained(EMBEDDING_MODEL)
+        AutoModel.from_pretrained(EMBEDDING_MODEL)
+        model = SentenceTransformer(EMBEDDING_MODEL)
+        model.save(str(EMBEDDING_MODEL_DIR))
+        logger.info(f"  ✓ Embedding model '{EMBEDDING_MODEL}' successfully saved to '{EMBEDDING_MODEL_DIR}'.")
     except Exception as e:
         logger.error(f"Failed to download embedding model '{EMBEDDING_MODEL}': {e}")
         sys.exit(1)
 
-    # 2. Download Reranker Model
+    # 2. Download & Save Reranker Model
     logger.info(f"[2/2] Pre-downloading reranker model: '{CROSS_ENCODER_MODEL}'...")
     try:
-        AutoTokenizer.from_pretrained(CROSS_ENCODER_MODEL, local_files_only=False)
-        AutoModelForSequenceClassification.from_pretrained(CROSS_ENCODER_MODEL, local_files_only=False)
-        try:
-            CrossEncoder(CROSS_ENCODER_MODEL, local_files_only=False)
-        except TypeError:
-            CrossEncoder(CROSS_ENCODER_MODEL)
-        logger.info(f"  ✓ Reranker model '{CROSS_ENCODER_MODEL}' successfully cached.")
+        AutoTokenizer.from_pretrained(CROSS_ENCODER_MODEL)
+        AutoModelForSequenceClassification.from_pretrained(CROSS_ENCODER_MODEL)
+        reranker = CrossEncoder(CROSS_ENCODER_MODEL)
+        reranker.save(str(CROSS_ENCODER_MODEL_DIR))
+        logger.info(f"  ✓ Reranker model '{CROSS_ENCODER_MODEL}' successfully saved to '{CROSS_ENCODER_MODEL_DIR}'.")
     except Exception as e:
         logger.error(f"Failed to download reranker model '{CROSS_ENCODER_MODEL}': {e}")
         sys.exit(1)
+
 
 
     logger.info("=" * 60)

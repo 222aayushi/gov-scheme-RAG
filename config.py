@@ -32,12 +32,21 @@ CSV_DIR_STR = str(CSV_DIR)
 PDF_DIR_STR = str(PDF_DIR)
 INDEX_DIR_STR = str(INDEX_DIR)
 
-# ─── Model Names ─────────────────────────────────────────────────────────────
+# ─── Model Names & Paths ──────────────────────────────────────────────────────
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "BAAI/bge-small-en-v1.5")
 CROSS_ENCODER_MODEL = os.getenv("CROSS_ENCODER_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2")
 
+MODELS_DIR = BASE_DIR / "models"
+EMBEDDING_MODEL_DIR = MODELS_DIR / "bge-small-en-v1.5"
+CROSS_ENCODER_MODEL_DIR = MODELS_DIR / "ms-marco-MiniLM-L-6-v2"
+
+# Use local saved model folder if available on disk for 100% offline loading
+EMBEDDING_MODEL_PATH = str(EMBEDDING_MODEL_DIR) if EMBEDDING_MODEL_DIR.exists() else EMBEDDING_MODEL
+CROSS_ENCODER_MODEL_PATH = str(CROSS_ENCODER_MODEL_DIR) if CROSS_ENCODER_MODEL_DIR.exists() else CROSS_ENCODER_MODEL
+
 # ─── LLM Provider & Config ──────────────────────────────────────────────────
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "gemini").lower()
+
 
 
 # Ollama LLM Configuration

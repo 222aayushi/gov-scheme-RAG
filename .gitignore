@@ -11,7 +11,9 @@ __pycache__/
 # Generated Indexes & Cache
 indexes/*.pkl
 indexes/*.index
+models/
 cache/
+
 
 # Virtual environments
 .venv/
