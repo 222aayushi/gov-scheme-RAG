@@ -10,6 +10,14 @@ import logging
 # Ensure online mode during model download step
 os.environ["HF_HUB_OFFLINE"] = "0"
 os.environ["TRANSFORMERS_OFFLINE"] = "0"
+os.environ.pop("HF_HUB_OFFLINE", None)
+os.environ.pop("TRANSFORMERS_OFFLINE", None)
+
+try:
+    import huggingface_hub.constants
+    huggingface_hub.constants.HF_HUB_OFFLINE = False
+except Exception:
+    pass
 
 logging.basicConfig(
     level=logging.INFO,
@@ -17,6 +25,7 @@ logging.basicConfig(
     datefmt="%Y-%m-%d %H:%M:%S"
 )
 logger = logging.getLogger("download_models")
+
 
 from transformers import AutoTokenizer, AutoModel, AutoModelForSequenceClassification
 from sentence_transformers import SentenceTransformer, CrossEncoder

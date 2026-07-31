@@ -24,9 +24,6 @@ services:
         sync: false
       - key: HF_HOME
         value: /opt/render/project/.cache/huggingface
-      - key: HF_HUB_OFFLINE
-        value: "1"
-      - key: TRANSFORMERS_OFFLINE
-        value: "1"
+
 
 

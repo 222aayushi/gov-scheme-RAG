@@ -11,14 +11,8 @@ from dotenv import load_dotenv
 # Load environment variables from .env file if present
 load_dotenv()
 
-# Enable offline mode for Hugging Face Hub and Transformers if specified
-if "HF_HUB_OFFLINE" not in os.environ:
-    os.environ["HF_HUB_OFFLINE"] = os.getenv("HF_HUB_OFFLINE", "1")
-if "TRANSFORMERS_OFFLINE" not in os.environ:
-    os.environ["TRANSFORMERS_OFFLINE"] = os.getenv("TRANSFORMERS_OFFLINE", "1")
-
-
 # ─── Base Paths ──────────────────────────────────────────────────────────────
+
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
 CSV_DIR = DATA_DIR / "csv"
